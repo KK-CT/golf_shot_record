@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ショット記録">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0e3b2a">
+<title>ショット記録</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1712);--ink:light-dark(#10231a,#eaf2ec);--mut:light-dark(#5b6b62,#9fb3a7);
+--pan:light-dark(#eef4ec,#132a20);--line:light-dark(#d3ded5,#27443a);
+--g:#0e3b2a;--g2:#1d6a48;--acc:#ffd23f;--bad:#c8372d;--chip:light-dark(#ffffff,#0f2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{height:100%;display:flex;flex-direction:column}
+header{background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;gap:10px;min-height:44px}
+.bar h1{font-size:20px;margin:0;line-height:1.1;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.bar h1 small{display:block;font-size:13px;opacity:.8;font-weight:400}
+.hb{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;flex:none}
+.sync{font-size:13px;opacity:.85;white-space:nowrap}
+.holes{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 0 2px;scrollbar-width:none}
+.holes::-webkit-scrollbar{display:none}
+.holes button{flex:none;scroll-snap-align:center;width:48px;height:52px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.holes button b{font-size:17px}.holes button span{font-size:13px;opacity:.85}
+.holes button.on{background:var(--acc);color:#10231a}
+.holes button.done:not(.on){background:rgba(255,255,255,.24)}
+.holes i{flex:none;width:2px;background:rgba(255,255,255,.35);border-radius:2px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px max(16px,env(safe-area-inset-left,0px)) 24px}
+.wrap{max-width:720px;margin:0 auto}
+.hh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.hh .num{font-size:34px;font-weight:800;line-height:1}
+.hh .num small{font-size:14px;font-weight:600;color:var(--mut);display:block}
+.hh .sc{margin-left:auto;text-align:right;font-size:13px;color:var(--mut)}
+.hh .sc b{font-size:26px;color:var(--ink);display:block;line-height:1}
+.shots{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.shots li button{width:100%;text-align:left;border:1px solid var(--line);background:var(--pan);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;min-height:48px}
+.shots li button.ed{box-shadow:0 0 0 2px var(--acc) inset}
+.shots .n{font-weight:800;font-size:18px;width:24px;flex:none;text-align:center}
+.shots .t{flex:1;font-size:14px}
+.shots .t span{display:block;color:var(--mut);font-size:13px}
+.shots .r{font-size:18px;font-weight:800;flex:none}
+.empty{color:var(--mut);font-size:15px;padding:8px 0}
+.form{background:var(--pan);border-radius:16px;padding:12px;display:grid;gap:14px}
+.form h3{margin:0;font-size:16px}
+.grp{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}
+.grp>b{font-size:14px}
+.f label,.f .lb{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--chip);border-radius:10px;min-height:44px;min-width:48px;padding:0 10px;font-size:15px}
+.chips button.on{background:var(--g2);border-color:var(--g2);color:#fff;font-weight:700}
+.chips.club button{min-width:52px;font-weight:600}
+.chips.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.chips.five button{padding:0 2px;font-size:14px;min-width:0}
+.chips.eight{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.chips.eight button{min-width:0;padding:0;font-size:13px;letter-spacing:-.08em;white-space:nowrap}
+.slp{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1.6fr) minmax(0,.7fr);gap:4px}
+.slp button{border:1px solid var(--line);background:var(--chip);border-radius:10px;min-height:44px;padding:0 2px;font-size:14px;white-space:nowrap}
+.slp button.on{background:var(--g2);border-color:var(--g2);color:#fff;font-weight:700}
+.slp .fl{grid-column:1/-1}
+.chips.ten{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.chips.ten button{font-size:16px;font-weight:700;min-width:0;padding:0}
+.chips.ten button.on{background:var(--acc);border-color:#c9a100;color:#10231a}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:-4px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{width:100%;min-height:44px;border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:8px 10px;font-size:16px}
+footer{border-top:1px solid var(--line);background:var(--bg);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(16px,env(safe-area-inset-left,0px))}
+footer .wrap{display:flex;gap:8px}
+.big{flex:1;min-height:56px;border:0;border-radius:14px;background:var(--g2);color:#fff;font-size:18px;font-weight:800}
+.sub{min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--pan);padding:0 14px;font-size:15px;font-weight:600}
+.del{color:var(--bad)}
+.rl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rl li{border:1px solid var(--line);border-radius:14px;background:var(--pan);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px}
+.rl .o{flex:1;border:0;background:none;text-align:left;min-height:52px;padding:4px 0}
+.rl .o b{display:block;font-size:17px}.rl .o span{font-size:13px;color:var(--mut);display:block}
+.rl .tot{font-size:26px;font-weight:800;padding:0 6px}
+.mini{border:1px solid var(--line);background:var(--chip);border-radius:10px;min-height:44px;padding:0 12px;font-size:14px}
+h2{font-size:22px;margin:18px 0 10px;line-height:1.1}
+.hero{background:var(--g);color:#fff;border-radius:18px;padding:18px;margin-bottom:6px;display:flex;gap:16px;align-items:center}
+.hero svg{flex:none;width:96px;height:96px}
+.hero p{margin:4px 0 0;font-size:15px;opacity:.9}
+.hero h2{margin:0;font-size:26px}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.dlg.open{display:flex}
+.dlg .box{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);max-height:92%;overflow:auto;display:grid;gap:14px}
+.dlg h3{margin:0;font-size:19px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);background:#10231a;color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:none;gap:10px;align-items:center;z-index:10;font-size:15px;max-width:92%}
+.toast.open{display:flex}
+.toast button{background:var(--acc);color:#10231a;border:0;border-radius:8px;min-height:40px;padding:0 12px;font-weight:700}
+.parrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}
+.parrow button{min-height:48px;border:1px solid var(--line);background:var(--chip);border-radius:10px;font-size:13px}
+.parrow button b{font-size:17px;display:block}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 52px 56px 52px;align-items:center;gap:8px}
+.step b{font-size:28px;text-align:center}
+.step button{min-height:52px;border:1px solid var(--line);background:var(--chip);border-radius:12px;font-size:24px;font-weight:700}
+.hs{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mut);margin:-4px 0 10px}
+.hs b{color:var(--ink);font-size:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.sum td{font-weight:800;background:var(--pan)}
+@media(prefers-reduced-motion:no-preference){.holes{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="bar"><h1 id="ttl">ショット記録</h1><span class="sync" id="sync">端末に保存</span></div><div class="holes" id="holes" hidden></div></header>
+<main id="main"><div class="wrap"><p class="empty">読み込み中…</p></div></main>
+<footer id="foot" hidden><div class="wrap"><button class="sub" id="bOut">ホール終了</button><button class="big" id="bRec">記録</button></div></footer>
+</div>
+<div class="dlg" id="dlg"><div class="box" id="dbox"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tbtn">元に戻す</button></div>
+<script>
+{
+// ===== データモデル schemaVersion 2（仕様書と同じ定義） =====
+const APPVER='2026-12-23a';
+const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const SCHEMA=4,KEY='golfShotLog.v1',CUR='golfShotLog.current';
+const TEES=[['back','バック'],['regular','レギュラー'],['front','フロント']];
+const WEATHERS=[['sunny','晴'],['cloudy','曇り'],['lightRain','小雨'],['rain','雨']];
+const WINDS=[['strong','強'],['weak','弱'],['none','無']];
+const LIES=[['tee','ティー'],['fairway','フェアウェイ'],['rough','ラフ'],['deepRough','深いラフ'],['fairwayBunker','FWバンカー'],['greensideBunker','ガードバンカー'],['grassBunker','グラスバンカー'],['trouble','林・ベア']];
+const TYPES=[['full','フル'],['control','コントロール'],['half','ハーフ'],['approach','アプローチ'],['punchOut','出すだけ']];
+const STARTS=[['left','左'],['slightLeft','やや左'],['center','中'],['slightRight','やや右'],['right','右']];
+const CURVES=[['hook','フック'],['draw','ドロー'],['straight','ストレート'],['fade','フェード'],['slice','スライス']];
+const IMPACTS=[['sweet','芯'],['toe','トー'],['heel','ヒール'],['thinSlight','ややトップ'],['thinHeavy','かなりトップ'],['fatSlight','ややダフ'],['fatHeavy','かなりダフ']];
+const LIESHORT={tee:'ティー',fairway:'FW',rough:'ラフ',deepRough:'深ラフ',fairwayBunker:'Fバ',greensideBunker:'Gバ',grassBunker:'草バ',trouble:'林ベア'};
+const SLOPES=[['flat','フラット'],['toeDown','つま先さがり'],['toeDownSteep','つま先さがり大'],['toeUp','つま先あがり'],['toeUpSteep','つま先あがり大'],['leftUp','左足あがり'],['leftUpSteep','左足あがり大'],['leftDown','左足さがり'],['leftDownSteep','左足さがり大']];
+const slopeL=Object.fromEntries(SLOPES);
+const slopeAxis=v=>v==='flat'?'flat':v.replace('Steep','').replace(/Up$|Down$/,'');
+const DISTS=[['good','ちょうど'],['long','オーバー'],['short','ショート'],['dribble','チョロ']];
+const ALLCLUBS=['1W','3W','5W','7W','3U','4U','5U','6U','7U','5I','6I','7I','8I','9I','PW','AW','SW','46','48','50','52','54','56','58','60','62','64','PT'];
+const DEFBAG=['1W','3W','5W','4U','5U','6I','7I','8I','9I','PW','AW','SW','PT'];
+const L=a=>Object.fromEntries(a);
+const lieL=L(LIES),typeL=L(TYPES),startL=L(STARTS),curveL=L(CURVES),impL=L(IMPACTS),distL=L(DISTS),teeL=L(TEES),wL=L(WEATHERS),windL=L(WINDS);
+
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=='x'?r:(r&3|8)).toString(16)});
+const now=()=>new Date().toISOString();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+// ===== 第1版データの移行 =====
+function migrate(r){
+ if(!r)return r;
+ if(!(r.schemaVersion>=2))r=migrate1(r);
+ if(r.schemaVersion<3){r={...r,schemaVersion:3,holes:r.holes.map(h=>({...h,shots:h.shots.map(x=>({...x,slopes:x.slopes||[]}))}))}}
+ if(r.schemaVersion<4){r={...r,schemaVersion:4,holes:r.holes.map(h=>({...h,shots:h.shots.map(x=>({...x,distanceToPin:x.distanceToPin??null}))}))}}
+ return r}
+function migrate1(r){
+ const lieOk=new Set(LIES.map(x=>x[0]));
+ const typeMap={full:'full',control:'control',punch:'punchOut',pitch:'approach',chip:'approach',bunker:'approach'};
+ return{id:r.id,schemaVersion:2,date:r.date,course:r.course||'',tee:null,
+  front:{name:'OUT',startTime:null},back:r.holes.length>9?{name:'IN',startTime:null}:null,
+  weather:null,wind:null,bag:DEFBAG.slice(),createdAt:r.createdAt,updatedAt:now(),
+  holes:r.holes.map(h=>{const sh=h.shots.filter(s=>!(s.club==='PT'||s.shotType==='putt'||s.lie==='green'));const pt=h.shots.length-sh.length;const pen=h.shots.reduce((a,s)=>a+(s.penalty||0),0);
+   return{number:h.number,par:h.par,strokes:h.holedOut?h.shots.length+pen:null,putts:h.holedOut?pt:null,ob:h.holedOut?0:null,penalties:h.holedOut?pen:null,
+    shots:sh.map(s=>({id:s.id,lie:lieOk.has(s.lie)?s.lie:null,club:s.club,shotType:typeMap[s.shotType]||null,plannedStart:null,plannedCurve:null,impact:null,
+     resultStart:s.direction==='left'?'left':s.direction==='right'?'right':s.direction?'center':null,resultCurve:null,
+     resultDistance:s.distanceResult||null,swingRating:s.rating?s.rating*2:null,createdAt:s.createdAt}))}})}
+}
+
+// ===== 保存 =====
+let dirty=new Set();
+let S={schemaVersion:SCHEMA,rounds:[]};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.rounds))S={schemaVersion:SCHEMA,rounds:j.rounds.map(migrate)}}catch(e){}
+let cur=null;try{cur=localStorage.getItem(CUR)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(CUR,cur||'')}catch(e){setSync('保存できません')}};
+const touch=r=>{r.updatedAt=now();dirty.add(r.id);saveLocal();queueSync()};
+const setSync=t=>$('sync').textContent=t;
+
+const done=h=>h.strokes!=null;
+const sumH=(hs,k)=>hs.reduce((a,h)=>a+(done(h)?(h[k]||0):0),0);
+const tot=r=>{const d=r.holes.filter(done);return{s:sumH(d,'strokes'),p:d.reduce((a,h)=>a+h.par,0),pl:d.length,pt:sumH(d,'putts'),ob:sumH(d,'ob'),pen:sumH(d,'penalties')}};
+const halfName=(r,h)=>h.number<=9?r.front?.name||'前半':r.back?.name||'後半';
+const latest=()=>[...S.rounds].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''))[0];
+
+// ===== 画面状態 =====
+let view='home',hi=0,F=null,edit=null;
+const R=()=>S.rounds.find(r=>r.id===cur);
+const blank=(r,h)=>{const f={lie:null,slopes:[],distanceToPin:'',club:null,shotType:null,plannedStart:null,plannedCurve:null,impact:null,resultStart:null,resultCurve:null,resultDistance:null,swingRating:null};
+ if(!h.shots.length){f.lie='tee';if(h.par>3&&r.bag.includes('1W')){f.club='1W';f.shotType='full'}}
+ return f};
+
+function render(){const r=R();if(view==='round'&&r)return renderRound(r);view='home';renderHome()}
+
+function renderHome(){
+ $('ttl').innerHTML='ショット記録<small>ラウンド履歴</small>';$('holes').hidden=true;$('foot').hidden=true;
+ const rs=[...S.rounds].sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
+ $('main').innerHTML=`<div class="wrap">
+ <div class="hero"><svg viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="80" rx="40" ry="10" fill="#1d6a48"/><ellipse cx="48" cy="80" rx="26" ry="6" fill="#2f8a5d"/><ellipse cx="56" cy="80" rx="4" ry="1.6" fill="#0b1712"/><rect x="55" y="16" width="2.6" height="64" rx="1" fill="#f4f4f0"/><path d="M57.6 17 L84 25 L57.6 33 Z" fill="#ffd23f"/><circle cx="30" cy="74" r="5" fill="#fff"/><circle cx="28.5" cy="72.5" r="1.6" fill="#e6e6e6"/></svg>
+ <div><h2>1打ずつ、片手で記録</h2><p>狙った球と打った球、スイングの手応えをタップで残します。</p></div></div>
+ <div class="tools" style="margin:12px 0"><button class="big" id="bNew" style="flex:1 1 200px">新しいラウンド</button></div>
+ <h2>ラウンド履歴</h2>
+ ${rs.length?`<ul class="rl">${rs.map(r=>{const t=tot(r),d=t.s-t.p;return`<li><button class="o" data-open="${esc(r.id)}"><b>${esc(r.course||'コース名なし')}</b><span>${esc(r.date)}${r.tee?' ・ '+teeL[r.tee]:''}${r.weather?' ・ '+wL[r.weather]:''}${r.wind?' ・ 風'+windL[r.wind]:''}</span><span>${t.pl}/${r.holes.length}H${t.pl?` ・ ${d>0?'+':''}${d} ・ ${t.pt}パット ・ OB${t.ob} ・ 罰${t.pen}`:''}</span></button><span class="tot">${t.pl?t.s:'–'}</span><button class="mini" data-card="${esc(r.id)}">スコア</button></li>`}).join('')}</ul>`:'<p class="empty">まだラウンドがありません。「新しいラウンド」から始めます。</p>'}
+ <h2>書き出し・バックアップ</h2>
+ <div class="tools"><button class="mini" id="bCsvS">ショットCSV</button><button class="mini" id="bCsvH">スコアCSV</button><button class="mini" id="bJson">JSONバックアップ</button><button class="mini" id="bImp">JSON読み込み</button><input type="file" id="fImp" accept="application/json,.json" hidden></div>
+ <p class="note">記録はこの端末に残ります。ファイルとして控えを取るときは「JSONバックアップ」から「"ファイル"に保存」を選んでください。</p>
+ ${standalone?'':'<p class="note" style="color:var(--ink)">Safariの共有ボタンから「ホーム画面に追加」すると、圏外でも起動できるアプリになります。記録はホーム画面のアプリ側に保存されます。</p>'}
+ <p class="note">版 ${APPVER}</p>
+ </div>`;
+ $('bNew').onclick=()=>roundDlg(null);
+ $('bCsvS').onclick=()=>exportShots(S.rounds,'golf_shots_'+today());
+ $('bCsvH').onclick=()=>exportHoles(S.rounds,'golf_scores_'+today());
+ $('bJson').onclick=()=>out(JSON.stringify(S,null,1),'golf_backup_'+today()+'.json','application/json');
+ $('bImp').onclick=()=>$('fImp').click();
+ $('fImp').onchange=e=>importJson(e.target.files[0]);
+ $('main').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRound(b.dataset.open));
+ $('main').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>card(S.rounds.find(x=>x.id===b.dataset.card)));
+}
+function openRound(id){cur=id;view='round';const r=R();hi=r.holes.findIndex(h=>!done(h));if(hi<0)hi=0;edit=null;F=blank(r,r.holes[hi]);saveLocal();render();$('main').scrollTop=0}
+
+// ===== ラウンド情報・クラブ設定 =====
+function roundDlg(r){
+ const prev=latest();
+ const st=r?clone(r):{date:today(),course:prev?.course||'',tee:prev?.tee||'regular',
+  front:{name:prev?.front?.name||'OUT',startTime:null},back:prev&&prev.back===null?null:{name:prev?.back?.name||'IN',startTime:null},
+  weather:null,wind:null,bag:(prev?.bag||DEFBAG).slice()};
+ const pars=r?r.holes.map(h=>h.par):(prev&&prev.course===st.course?prev.holes.map(h=>h.par):[]);
+ while(pars.length<18)pars.push(4);
+ let hasBack=!!st.back;
+ const seg=(k,opts)=>`<div class="chips" data-dk="${k}">${opts.map(([v,l])=>`<button data-v="${v}" class="${st[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
+ const uniq=a=>[...new Set(a.filter(Boolean))];
+ const byNew=[...S.rounds].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ const courses=uniq(byNew.map(x=>x.course));
+ const halves=uniq(['OUT','IN',...byNew.flatMap(x=>[x.front?.name,x.back?.name])]);
+ const combo=(id,label,opts,val)=>{const has=opts.includes(val);return`<div class="f"><label for="${opts.length?id+'s':id}">${label}</label>${opts.length?`<select id="${id}s">${opts.map(o=>`<option value="${esc(o)}"${o===val?' selected':''}>${esc(o)}</option>`).join('')}<option value="__new"${has?'':' selected'}>新しく入力…</option></select>`:''}<input type="text" id="${id}" value="${has?'':esc(val||'')}" placeholder="名前を入力"${has?' hidden':''}${opts.length?' style="margin-top:6px"':''}></div>`};
+ const cv=id=>{const sl=$(id+'s');return sl&&sl.value!=='__new'?sl.value:$(id).value.trim()};
+ const half=k=>`<div class="row2">${combo('n_'+k,'コース名',halves,st[k]?.name||'')}<div class="f"><label for="t_${k}">スタート時間</label><input type="time" id="t_${k}" value="${esc(st[k]?.startTime||'')}"></div></div>`;
+ const keep=()=>{st.course=cv('nC');st.date=$('nD').value||today();
+  st.front={name:cv('n_front')||'OUT',startTime:$('t_front').value||null};
+  if(hasBack&&$('n_back'))st.back={name:cv('n_back')||'IN',startTime:$('t_back').value||null}};
+ const draw=()=>{const n=hasBack?18:9;
+ $('dbox').innerHTML=`<h3>${r?'ラウンド情報を編集':'新しいラウンド'}</h3>
+ ${combo('nC','ゴルフコース名',courses,st.course)}
+ <div class="f"><label for="nD">日付</label><input type="date" id="nD" value="${esc(st.date)}"></div>
+ <div class="f"><span class="lb">ティー</span>${seg('tee',TEES)}</div>
+ <div class="grp"><b>前半</b>${half('front')}</div>
+ <div class="grp"><b>後半</b><div class="chips" id="hb"><button data-b="1" class="${hasBack?'on':''}">あり（18H）</button><button data-b="0" class="${hasBack?'':'on'}">なし（9H）</button></div>${hasBack?half('back'):''}</div>
+ <div class="grp"><b>天気・風</b><div class="f"><span class="lb">天気</span>${seg('weather',WEATHERS)}</div><div class="f"><span class="lb">風の強さ</span>${seg('wind',WINDS)}</div></div>
+ <div class="grp"><b>各ホールのパー</b><span class="note" style="margin:0">タップで 3→4→5 と切り替わります</span><div class="parrow">${pars.slice(0,n).map((p,i)=>`<button data-p="${i}">${i+1}番<b>${p}</b></button>`).join('')}</div></div>
+ <div class="grp"><b id="bagT">クラブ設定（${st.bag.length}本）</b><span class="note" style="margin:0">前回の設定を引き継いでいます</span><div class="chips club" id="bag">${ALLCLUBS.map(c=>`<button data-c="${c}" class="${st.bag.includes(c)?'on':''}">${c}</button>`).join('')}</div></div>
+ <div class="tools"><button class="sub" id="nX">やめる</button><button class="big" id="nOk">${r?'保存':'スタート'}</button></div>`;
+ $('dbox').querySelectorAll('select').forEach(sl=>sl.onchange=()=>{const t=$(sl.id.slice(0,-1));t.hidden=sl.value!=='__new';if(!t.hidden)t.focus()});
+ $('dbox').querySelectorAll('[data-dk]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=g.dataset.dk;st[k]=st[k]===b.dataset.v?null:b.dataset.v;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',st[k]===x.dataset.v))}));
+ $('hb').querySelectorAll('button').forEach(b=>b.onclick=()=>{keep();const nb=b.dataset.b==='1';
+  if(!nb&&r&&r.holes.slice(9).some(h=>h.shots.length||done(h))){toast('後半に記録があるため外せません');return}
+  hasBack=nb;if(hasBack&&!st.back)st.back={name:'IN',startTime:null};const y=$('dbox').scrollTop;draw();$('dbox').scrollTop=y});
+ $('dbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=+b.dataset.p;pars[i]=pars[i]>=5?3:pars[i]+1;b.querySelector('b').textContent=pars[i]});
+ $('bag').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;st.bag=st.bag.includes(c)?st.bag.filter(x=>x!==c):ALLCLUBS.filter(x=>x===c||st.bag.includes(x));b.classList.toggle('on');$('bagT').textContent=`クラブ設定（${st.bag.length}本）`});
+ $('nX').onclick=closeDlg;
+ $('nOk').onclick=()=>{keep();if(!st.bag.length){toast('クラブを1本以上選んでください');return}
+  const n=hasBack?18:9;
+  if(r){Object.assign(r,{date:st.date,course:st.course,tee:st.tee,front:st.front,back:hasBack?st.back:null,weather:st.weather,wind:st.wind,bag:st.bag});
+   r.holes=r.holes.slice(0,n);for(let i=0;i<n;i++){if(!r.holes[i])r.holes[i]={number:i+1,par:4,strokes:null,putts:null,ob:null,penalties:null,shots:[]};r.holes[i].par=pars[i]}
+   if(hi>=n)hi=0;touch(r);closeDlg();edit=null;F=blank(r,r.holes[hi]);render();return}
+  const nr={id:uuid(),schemaVersion:SCHEMA,date:st.date,course:st.course,tee:st.tee,front:st.front,back:hasBack?st.back:null,weather:st.weather,wind:st.wind,bag:st.bag,createdAt:now(),updatedAt:now(),
+   holes:Array.from({length:n},(_,i)=>({number:i+1,par:pars[i],strokes:null,putts:null,ob:null,penalties:null,shots:[]}))};
+  S.rounds.push(nr);touch(nr);closeDlg();openRound(nr.id)};
+ };
+ draw();$('dlg').classList.add('open');$('dbox').scrollTop=0;
+}
+const closeDlg=()=>$('dlg').classList.remove('open');
+$('dlg').onclick=e=>{if(e.target.id==='dlg')closeDlg()};
+
+// ===== ラウンド画面 =====
+const chips=(key,opts,cls='')=>`<div class="chips ${cls}" data-k="${key}">${opts.map(([v,l,a])=>`<button data-v="${esc(v)}" class="${F[key]===v?'on':''}"${a?` aria-label="${esc(a)}"`:''}>${esc(l)}</button>`).join('')}</div>`;
+const shotLine=s=>[s.distanceToPin!=null?'残り'+s.distanceToPin+'yd':null,lieL[s.lie],(s.slopes||[]).map(x=>slopeL[x]).join('・'),s.club,typeL[s.shotType]].filter(Boolean).join(' ・ ');
+const shotSub=s=>{const p=[startL[s.plannedStart],curveL[s.plannedCurve]].filter(Boolean).join(' ');const q=[impL[s.impact],startL[s.resultStart],curveL[s.resultCurve],distL[s.resultDistance]].filter(Boolean).join(' ');return(p?'狙い '+p:'')+(p&&q?' → ':'')+(q?'結果 '+q:'')};
+
+function renderRound(r){
+ const h=r.holes[hi],t=tot(r),d=t.s-t.p;
+ $('ttl').innerHTML=`<button class="hb" id="bBack" aria-label="履歴へ">‹</button><span style="overflow:hidden;text-overflow:ellipsis;flex:1">${esc(r.course||'ラウンド')}<small>${esc(r.date)} ・ ${t.pl?`${t.s} (${d>0?'+':''}${d})`:'未開始'}</small></span><button class="hb" id="bCard">スコア</button><button class="hb" id="bInfo">設定</button>`;
+ $('bBack').onclick=()=>{view='home';edit=null;render()};
+ $('bInfo').onclick=()=>roundDlg(r);
+ $('bCard').onclick=()=>card(r);
+ const hs=$('holes');hs.hidden=false;
+ hs.innerHTML=r.holes.map((x,i)=>(i===9?'<i></i>':'')+`<button data-h="${i}" class="${i===hi?'on':''} ${done(x)?'done':''}"><b>${x.number}</b><span>${done(x)?x.strokes:x.shots.length?x.shots.length+'…':'·'}</span></button>`).join('');
+ hs.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>goHole(+b.dataset.h));
+ hs.querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'});
+ const n=edit!=null?edit+1:h.shots.length+1;
+ $('main').innerHTML=`<div class="wrap">
+ <div class="hh"><span class="num"><small>${esc(halfName(r,h))}</small>${h.number}<span style="font-size:15px;font-weight:600"> 番</span></span>
+ <span style="font-size:17px;font-weight:700">Par ${h.par}</span>
+ <div class="sc">${done(h)?`<b>${h.strokes}</b>打`:`<b>${h.shots.length}</b>ショット記録`}</div></div>
+ ${done(h)?`<div class="hs"><span>パット <b>${h.putts}</b></span><span>OB <b>${h.ob}</b></span><span>ペナルティ <b>${h.penalties}</b></span><button class="mini" id="bHedit">修正</button></div>`:''}
+ <ul class="shots">${h.shots.map((s,i)=>`<li><button data-s="${i}" class="${edit===i?'ed':''}"><span class="n">${i+1}</span><span class="t">${esc(shotLine(s))||'—'}<span>${esc(shotSub(s))}</span></span><span class="r">${s.swingRating??''}</span></button></li>`).join('')||'<li class="empty">このホールのショットはまだありません。</li>'}</ul>
+ <div class="form">
+  <h3>${n}打目${edit!=null?'を編集':''}</h3>
+  <div class="grp" style="border:0;padding:0"><b>どこから</b>
+  <div class="f"><label for="iDist">残り距離（ピンまで・ヤード）</label><input type="number" inputmode="numeric" pattern="[0-9]*" id="iDist" min="0" max="700" value="${esc(F.distanceToPin??'')}" placeholder="例：150" style="font-size:22px;font-weight:700;max-width:180px"></div>
+  <div class="f"><span class="lb">ショットの場所<b id="lieFull" style="color:var(--ink);margin-left:8px">${esc(lieL[F.lie]||'')}</b></span>${chips('lie',LIES.map(([v,l])=>[v,LIESHORT[v],l]),'eight')}</div>
+  <div class="f"><span class="lb">ライ（2つまで）</span><div class="slp" id="slp">${[['flat','フラット']].concat([['toeDown','つま先さがり'],['toeDownSteep','大'],['toeUp','つま先あがり'],['toeUpSteep','大'],['leftUp','左足あがり'],['leftUpSteep','大'],['leftDown','左足さがり'],['leftDownSteep','大']]).map(([v,l])=>`<button data-sl="${v}" class="${v==='flat'?'fl ':''}${F.slopes.includes(v)?'on':''}" aria-label="${slopeL[v]}">${l}</button>`).join('')}</div></div></div>
+  <div class="f"><span class="lb">使用クラブ</span>${chips('club',r.bag.map(c=>[c,c]),'club')}</div>
+  <div class="f"><span class="lb">ショットの種類</span>${chips('shotType',TYPES)}</div>
+  <div class="grp"><b>打つ予定の球</b>
+   <div class="f"><span class="lb">出球</span>${chips('plannedStart',STARTS,'five')}</div>
+   <div class="f"><span class="lb">飛球</span>${chips('plannedCurve',CURVES,'five')}</div></div>
+  <div class="grp"><b>打った結果の球</b>
+   <div class="f"><span class="lb">インパクト</span>${chips('impact',IMPACTS)}</div>
+   <div class="f"><span class="lb">出球</span>${chips('resultStart',STARTS,'five')}</div>
+   <div class="f"><span class="lb">飛球</span>${chips('resultCurve',CURVES,'five')}</div>
+   <div class="f"><span class="lb">距離</span>${chips('resultDistance',DISTS)}</div></div>
+  <div class="grp"><b>自己評価（イメージ通りのスイングができたか）</b>
+   ${chips('swingRating',Array.from({length:10},(_,i)=>[i+1,String(i+1)]),'ten')}<div class="scale"><span>1 最も悪い</span><span>10 最も良い</span></div></div>
+  ${edit!=null?`<div class="tools"><button class="mini" id="bCancel">編集をやめる</button><button class="mini del" id="bDel">このショットを削除</button></div>`:''}
+ </div></div>`;
+ $('main').querySelectorAll('.chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const k=g.dataset.k;let v=b.dataset.v;if(k==='swingRating')v=+v;
+  F[k]=F[k]===v?null:v;syncChips();if(k==='lie')$('lieFull').textContent=lieL[F.lie]||''}));
+ $('iDist').oninput=e=>F.distanceToPin=e.target.value;
+ $('slp').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.sl;let a=F.slopes;
+  if(a.includes(v))a=a.filter(x=>x!==v);
+  else if(v==='flat')a=['flat'];
+  else{a=a.filter(x=>x!=='flat'&&slopeAxis(x)!==slopeAxis(v));if(a.length>=2){toast('ライは2つまでです');return}a=[...a,v]}
+  F.slopes=a;$('slp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',a.includes(x.dataset.sl)))});
+ $('main').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s;if(edit===i){edit=null;F=blank(r,h)}else{edit=i;F={...h.shots[i],slopes:[...(h.shots[i].slopes||[])],distanceToPin:h.shots[i].distanceToPin??''}}render()});
+ if(edit!=null){$('bCancel').onclick=()=>{edit=null;F=blank(r,h);render()};$('bDel').onclick=()=>delShot(r,h,edit)}
+ if(done(h))$('bHedit').onclick=()=>holeDlg(r,h);
+ $('foot').hidden=false;
+ $('bRec').textContent=edit!=null?'更新する':n+'打目を記録';
+ $('bOut').textContent=done(h)?(hi<r.holes.length-1?'次のホール ›':'履歴へ'):h.number+'ホール終了';
+}
+function syncChips(){document.querySelectorAll('#main .chips').forEach(g=>{const k=g.dataset.k;g.querySelectorAll('button').forEach(b=>{let v=b.dataset.v;if(k==='swingRating')v=+v;b.classList.toggle('on',F[k]===v)})})}
+function goHole(i){const r=R();hi=i;edit=null;F=blank(r,r.holes[i]);render();$('main').scrollTop=0}
+
+function record(){
+ const r=R(),h=r.holes[hi];
+ if(!F.club){toast('クラブを選んでください');return}
+ const s={id:F.id||uuid(),lie:F.lie,slopes:(F.slopes||[]).slice(0,2),distanceToPin:String(F.distanceToPin??'').trim()===''?null:Math.max(0,Math.round(+F.distanceToPin)),club:F.club,shotType:F.shotType,plannedStart:F.plannedStart,plannedCurve:F.plannedCurve,impact:F.impact,resultStart:F.resultStart,resultCurve:F.resultCurve,resultDistance:F.resultDistance,swingRating:F.swingRating,createdAt:F.createdAt||now()};
+ const wasEdit=edit!=null;
+ if(wasEdit){h.shots[edit]=s;edit=null}else h.shots.push(s);
+ touch(r);F=blank(r,h);render();$('main').scrollTop=0;toast(wasEdit?'更新しました':`${h.shots.length}打目を記録しました`);
+}
+function delShot(r,h,i){const s=h.shots.splice(i,1)[0];edit=null;touch(r);F=blank(r,h);render();
+ toast(`${i+1}打目を削除しました`,()=>{h.shots.splice(i,0,s);touch(r);F=blank(r,h);render()})}
+
+// ===== ホール終了：打数・パット・OB・ペナルティ =====
+function holeDlg(r,h){
+ const v={putts:h.putts??2,ob:h.ob??0,penalties:h.penalties??0};
+ let auto=h.strokes==null;
+ const calc=()=>h.shots.length+v.putts+v.ob+v.penalties;
+ v.strokes=h.strokes??calc();
+ const rows=[['strokes','打数'],['putts','パット数'],['ob','OB数'],['penalties','ペナルティ数']];
+ $('dbox').innerHTML=`<h3>${h.number}番 Par${h.par} を終了</h3>
+ ${rows.map(([k,l])=>`<div class="step"><span>${l}</span><button data-m="${k}" aria-label="${l}を減らす">−</button><b id="v_${k}">${v[k]}</b><button data-p="${k}" aria-label="${l}を増やす">＋</button></div>`).join('')}
+ <p class="note">打数は「記録したショット${h.shots.length} ＋ パット ＋ OB ＋ ペナルティ」で仮に計算しています。違うときは直接変えてください。</p>
+ <div class="tools"><button class="sub" id="hX">戻る</button><button class="big" id="hOk">${hi<r.holes.length-1&&h.strokes==null?'保存して次のホールへ':'保存'}</button></div>`;
+ const upd=()=>{if(auto)v.strokes=calc();rows.forEach(([k])=>$('v_'+k).textContent=v[k])};
+ $('dbox').querySelectorAll('[data-m],[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.m||b.dataset.p;v[k]=Math.max(0,v[k]+(b.dataset.m?-1:1));if(k==='strokes')auto=false;upd()});
+ $('hX').onclick=closeDlg;
+ $('hOk').onclick=()=>{const first=h.strokes==null;Object.assign(h,v);touch(r);closeDlg();
+  const end=first&&(hi===r.holes.length-1||r.holes.every(done));
+  if(first&&!end&&hi<r.holes.length-1){goHole(hi+1);toast(`${h.number}番 ${h.strokes}打で保存しました`)}else{render();if(end)backupAsk(r)}};
+ $('dlg').classList.add('open');$('dbox').scrollTop=0;
+}
+function holeOut(){const r=R(),h=r.holes[hi];
+ if(done(h)){if(hi<r.holes.length-1)goHole(hi+1);else{view='home';render()}return}
+ holeDlg(r,h)}
+$('bRec').onclick=record;$('bOut').onclick=holeOut;
+
+// ===== ラウンド終了時のバックアップ確認（1回だけ） =====
+function backupAsk(r){
+ const t=tot(r);
+ $('dbox').innerHTML=`<h3>ラウンド終了 ${t.s}打（${t.s-t.p>0?'+':''}${t.s-t.p}）</h3>
+ <p style="margin:0">JSONバックアップを保存しますか？</p>
+ <p class="note" style="margin:0">記録はこの端末に自動で保存済みです。ファイルにも控えを残したいときに保存してください（全ラウンド分）。</p>
+ <div class="tools"><button class="sub" id="bkNo">保存しない</button><button class="big" id="bkOk">保存する</button></div>`;
+ $('bkNo').onclick=()=>card(r);
+ $('bkOk').onclick=async()=>{closeDlg();await out(JSON.stringify(S,null,1),fname('golf_backup_'+r.date+'_'+(r.course||'round'))+'.json','application/json');if(!$('dlg').classList.contains('open'))card(r)};
+ $('dlg').classList.add('open');$('dbox').scrollTop=0;
+}
+
+// ===== スコアカード =====
+function card(r){
+ const part=(hs,name)=>{const d=hs.filter(done);return`<tr class="sum"><td>${esc(name)}</td><td>${hs.reduce((a,h)=>a+h.par,0)}</td><td>${d.length?sumH(hs,'strokes'):''}</td><td>${d.length?sumH(hs,'putts'):''}</td><td>${d.length?sumH(hs,'ob'):''}</td><td>${d.length?sumH(hs,'penalties'):''}</td></tr>`};
+ const row=h=>`<tr><td>${h.number}</td><td>${h.par}</td><td>${done(h)?h.strokes:''}</td><td>${done(h)?h.putts:''}</td><td>${done(h)?h.ob:''}</td><td>${done(h)?h.penalties:''}</td></tr>`;
+ const f=r.holes.slice(0,9),b=r.holes.slice(9),t=tot(r);
+ $('dbox').innerHTML=`<h3>${esc(r.course||'ラウンド')} ${esc(r.date)}</h3>
+ <p class="note" style="margin:0">${[r.tee&&teeL[r.tee],r.front&&(r.front.name+(r.front.startTime?' '+r.front.startTime:'')),r.back&&(r.back.name+(r.back.startTime?' '+r.back.startTime:'')),r.weather&&wL[r.weather],r.wind&&'風'+windL[r.wind]].filter(Boolean).map(esc).join(' ・ ')}</p>
+ <div class="scroll"><table><thead><tr><th>番</th><th>Par</th><th>打数</th><th>パット</th><th>OB</th><th>罰</th></tr></thead><tbody>
+ ${f.map(row).join('')}${part(f,r.front?.name||'前半')}${b.map(row).join('')}${b.length?part(b,r.back?.name||'後半'):''}
+ ${b.length?`<tr class="sum"><td>計</td><td>${r.holes.reduce((a,h)=>a+h.par,0)}</td><td>${t.s}</td><td>${t.pt}</td><td>${t.ob}</td><td>${t.pen}</td></tr>`:''}</tbody></table></div>
+ <div class="tools"><button class="mini" id="cS">ショットCSV</button><button class="mini" id="cH">スコアCSV</button><button class="mini del" id="cD">このラウンドを削除</button></div>
+ <button class="sub" id="cX">閉じる</button>`;
+ const nm='golf_'+r.date+'_'+(r.course||'round');
+ $('cS').onclick=()=>exportShots([r],nm+'_shots');$('cH').onclick=()=>exportHoles([r],nm+'_scores');
+ $('cX').onclick=closeDlg;
+ $('cD').onclick=()=>{$('cD').textContent='もう一度押すと削除';$('cD').onclick=()=>{const i=S.rounds.indexOf(r);S.rounds.splice(i,1);if(cur===r.id)cur=null;saveLocal();gone(r.id);closeDlg();view='home';render();
+  toast('ラウンドを削除しました',()=>{S.rounds.splice(i,0,r);touch(r);render()})}};
+ $('dlg').classList.add('open');$('dbox').scrollTop=0;
+}
+
+let tT=0;
+function toast(msg,fn){$('tmsg').textContent=msg;$('tbtn').style.display=fn?'':'none';$('tbtn').onclick=()=>{$('toast').classList.remove('open');fn&&fn()};$('toast').classList.add('open');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('open'),fn?6000:2000)}
+
+// ===== 書き出し =====
+const q=v=>{v=v??'';v=String(v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const RH=['round_id','date','course','tee','weather','wind','front_name','front_start','back_name','back_start'];
+const rcols=r=>[r.id,r.date,r.course,r.tee,r.weather,r.wind,r.front?.name,r.front?.startTime,r.back?.name,r.back?.startTime];
+const HH=['hole','half','par','strokes','putts','ob','penalties'];
+const hcols=(r,h)=>[h.number,halfName(r,h),h.par,h.strokes,h.putts,h.ob,h.penalties];
+const csv=rows=>'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+const fname=s=>s.replace(/[\\/:*?"<>|\s]+/g,'_');
+function exportShots(rs,name){const rows=[[...RH,...HH,'shot_no','distance_to_pin_yd','lie','slope1','slope2','club','shot_type','planned_start','planned_curve','impact','result_start','result_curve','result_distance','swing_rating','shot_id','created_at']];
+ for(const r of rs)for(const h of r.holes)h.shots.forEach((s,i)=>rows.push([...rcols(r),...hcols(r,h),i+1,s.distanceToPin,s.lie,(s.slopes||[])[0],(s.slopes||[])[1],s.club,s.shotType,s.plannedStart,s.plannedCurve,s.impact,s.resultStart,s.resultCurve,s.resultDistance,s.swingRating,s.id,s.createdAt]));
+ out(csv(rows),fname(name)+'.csv','text/csv')}
+function exportHoles(rs,name){const rows=[[...RH,...HH,'shots_recorded']];
+ for(const r of rs)for(const h of r.holes)rows.push([...rcols(r),...hcols(r,h),h.shots.length]);
+ out(csv(rows),fname(name)+'.csv','text/csv')}
+async function out(text,filename,mime){
+ const blob=new Blob([text],{type:mime});
+ try{const file=new File([blob],filename,{type:mime});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:filename});toast('共有メニューを開きました');return}}catch(e){if(e&&e.name==='AbortError')return}
+ if(!standalone){try{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('書き出しました');return}catch(e){}}
+ $('dbox').innerHTML=`<h3>${esc(filename)}</h3><p class="note">ファイルとして保存できない環境です。内容をコピーしてメモやメールに貼り付けてください。</p><textarea id="oT" style="min-height:220px;font-size:13px" readonly></textarea><div class="tools"><button class="sub" id="oX">閉じる</button><button class="big" id="oC">コピー</button></div>`;
+ $('oT').value=text;$('oX').onclick=closeDlg;
+ $('oC').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('コピーしました')}catch(e){$('oT').select();toast('選択しました。長押しでコピーしてください')}};
+ $('dlg').classList.add('open');
+}
+async function importJson(file){
+ if(!file)return;
+ try{const j=JSON.parse(await file.text());const rs=Array.isArray(j)?j:j.rounds;if(!Array.isArray(rs))throw 0;
+  let a=0;for(let r of rs){if(!r||!r.id||!Array.isArray(r.holes))continue;r=migrate(r);const i=S.rounds.findIndex(x=>x.id===r.id);
+   if(i<0){S.rounds.push(r);a++}else if((r.updatedAt||'')>(S.rounds[i].updatedAt||'')){S.rounds[i]=r;a++}dirty.add(r.id)}
+  saveLocal();queueSync();render();toast(`${a}件のラウンドを取り込みました`)}catch(e){toast('読み込めないファイルです')}
+}
+
+// ===== クラウド同期は停止中（端末のみ保存）。再開時はここに戻す =====
+function gone(id){dirty.delete(id)}
+function queueSync(){}
+
+if(R()){view='round';const r=R();hi=r.holes.findIndex(h=>!done(h));if(hi<0)hi=0;F=blank(r,r.holes[hi])}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.()}catch(e){}
+}
+</script>
+</body>
+</html>
