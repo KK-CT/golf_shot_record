@@ -65,6 +65,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px max(16
 .chips.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .chips.five button{padding:0 2px;font-size:14px;min-width:0}
 .chips.eight{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.chips.nine{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}
+.chips.nine button{min-width:0;padding:0;font-size:13px;letter-spacing:-.12em;white-space:nowrap}
 .chips.eight button{min-width:0;padding:0;font-size:13px;letter-spacing:-.08em;white-space:nowrap}
 .slp{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1.6fr) minmax(0,.7fr);gap:4px}
 .slp button{border:1px solid var(--line);background:var(--chip);border-radius:10px;min-height:44px;padding:0 2px;font-size:14px;white-space:nowrap}
@@ -128,9 +130,9 @@ tr.sum td{font-weight:800;background:var(--pan)}
 <script>
 {
 // ===== データモデル schemaVersion 2（仕様書と同じ定義） =====
-const APPVER='2026-12-23a';
+const APPVER='2026-12-24a';
 const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const SCHEMA=4,KEY='golfShotLog.v1',CUR='golfShotLog.current';
+const SCHEMA=5,KEY='golfShotLog.v1',CUR='golfShotLog.current';
 const TEES=[['back','バック'],['regular','レギュラー'],['front','フロント']];
 const WEATHERS=[['sunny','晴'],['cloudy','曇り'],['lightRain','小雨'],['rain','雨']];
 const WINDS=[['strong','強'],['weak','弱'],['none','無']];
@@ -143,6 +145,8 @@ const LIESHORT={tee:'ティー',fairway:'FW',rough:'ラフ',deepRough:'深ラフ
 const SLOPES=[['flat','フラット'],['toeDown','つま先さがり'],['toeDownSteep','つま先さがり大'],['toeUp','つま先あがり'],['toeUpSteep','つま先あがり大'],['leftUp','左足あがり'],['leftUpSteep','左足あがり大'],['leftDown','左足さがり'],['leftDownSteep','左足さがり大']];
 const slopeL=Object.fromEntries(SLOPES);
 const slopeAxis=v=>v==='flat'?'flat':v.replace('Steep','').replace(/Up$|Down$/,'');
+const LANDS=[['fairway','FW','フェアウェイ'],['rough','ラフ','ラフ'],['green','G','グリーン'],['fairwayBunker','Fバ','フェアウェイバンカー'],['greensideBunker','Gバ','ガードバンカー'],['grassBunker','草バ','グラスバンカー'],['trouble','林ベア','林・ベアグラウンド'],['water','池','池'],['ob','OB','OB']];
+const landL=Object.fromEntries(LANDS.map(x=>[x[0],x[2]]));
 const DISTS=[['good','ちょうど'],['long','オーバー'],['short','ショート'],['dribble','チョロ']];
 const ALLCLUBS=['1W','3W','5W','7W','3U','4U','5U','6U','7U','5I','6I','7I','8I','9I','PW','AW','SW','46','48','50','52','54','56','58','60','62','64','PT'];
 const DEFBAG=['1W','3W','5W','4U','5U','6I','7I','8I','9I','PW','AW','SW','PT'];
@@ -162,6 +166,7 @@ function migrate(r){
  if(!(r.schemaVersion>=2))r=migrate1(r);
  if(r.schemaVersion<3){r={...r,schemaVersion:3,holes:r.holes.map(h=>({...h,shots:h.shots.map(x=>({...x,slopes:x.slopes||[]}))}))}}
  if(r.schemaVersion<4){r={...r,schemaVersion:4,holes:r.holes.map(h=>({...h,shots:h.shots.map(x=>({...x,distanceToPin:x.distanceToPin??null}))}))}}
+ if(r.schemaVersion<5){r={...r,schemaVersion:5,holes:r.holes.map(h=>({...h,shots:h.shots.map(x=>({...x,resultLocation:x.resultLocation??null}))}))}}
  return r}
 function migrate1(r){
  const lieOk=new Set(LIES.map(x=>x[0]));
@@ -194,8 +199,9 @@ const latest=()=>[...S.rounds].sort((a,b)=>(b.createdAt||'').localeCompare(a.cre
 // ===== 画面状態 =====
 let view='home',hi=0,F=null,edit=null;
 const R=()=>S.rounds.find(r=>r.id===cur);
-const blank=(r,h)=>{const f={lie:null,slopes:[],distanceToPin:'',club:null,shotType:null,plannedStart:null,plannedCurve:null,impact:null,resultStart:null,resultCurve:null,resultDistance:null,swingRating:null};
+const blank=(r,h)=>{const f={lie:null,slopes:[],distanceToPin:'',club:null,shotType:null,plannedStart:null,plannedCurve:null,impact:null,resultStart:null,resultCurve:null,resultDistance:null,resultLocation:null,swingRating:null};
  if(!h.shots.length){f.lie='tee';if(h.par>3&&r.bag.includes('1W')){f.club='1W';f.shotType='full'}}
+ else{const p=h.shots.at(-1).resultLocation;if(lieL[p])f.lie=p}
  return f};
 
 function render(){const r=R();if(view==='round'&&r)return renderRound(r);view='home';renderHome()}
@@ -282,7 +288,7 @@ $('dlg').onclick=e=>{if(e.target.id==='dlg')closeDlg()};
 // ===== ラウンド画面 =====
 const chips=(key,opts,cls='')=>`<div class="chips ${cls}" data-k="${key}">${opts.map(([v,l,a])=>`<button data-v="${esc(v)}" class="${F[key]===v?'on':''}"${a?` aria-label="${esc(a)}"`:''}>${esc(l)}</button>`).join('')}</div>`;
 const shotLine=s=>[s.distanceToPin!=null?'残り'+s.distanceToPin+'yd':null,lieL[s.lie],(s.slopes||[]).map(x=>slopeL[x]).join('・'),s.club,typeL[s.shotType]].filter(Boolean).join(' ・ ');
-const shotSub=s=>{const p=[startL[s.plannedStart],curveL[s.plannedCurve]].filter(Boolean).join(' ');const q=[impL[s.impact],startL[s.resultStart],curveL[s.resultCurve],distL[s.resultDistance]].filter(Boolean).join(' ');return(p?'狙い '+p:'')+(p&&q?' → ':'')+(q?'結果 '+q:'')};
+const shotSub=s=>{const p=[startL[s.plannedStart],curveL[s.plannedCurve]].filter(Boolean).join(' ');const q=[impL[s.impact],startL[s.resultStart],curveL[s.resultCurve],distL[s.resultDistance],s.resultLocation?'→'+landL[s.resultLocation]:null].filter(Boolean).join(' ');return(p?'狙い '+p:'')+(p&&q?' → ':'')+(q?'結果 '+q:'')};
 
 function renderRound(r){
  const h=r.holes[hi],t=tot(r),d=t.s-t.p;
@@ -316,14 +322,15 @@ function renderRound(r){
    <div class="f"><span class="lb">インパクト</span>${chips('impact',IMPACTS)}</div>
    <div class="f"><span class="lb">出球</span>${chips('resultStart',STARTS,'five')}</div>
    <div class="f"><span class="lb">飛球</span>${chips('resultCurve',CURVES,'five')}</div>
-   <div class="f"><span class="lb">距離</span>${chips('resultDistance',DISTS)}</div></div>
+   <div class="f"><span class="lb">距離</span>${chips('resultDistance',DISTS)}</div>
+   <div class="f"><span class="lb">どこに打ったか<b id="landFull" style="color:var(--ink);margin-left:8px">${esc(landL[F.resultLocation]||'')}</b></span>${chips('resultLocation',LANDS.map(([v,l,a])=>[v,l,a]),'nine')}</div></div>
   <div class="grp"><b>自己評価（イメージ通りのスイングができたか）</b>
    ${chips('swingRating',Array.from({length:10},(_,i)=>[i+1,String(i+1)]),'ten')}<div class="scale"><span>1 最も悪い</span><span>10 最も良い</span></div></div>
   ${edit!=null?`<div class="tools"><button class="mini" id="bCancel">編集をやめる</button><button class="mini del" id="bDel">このショットを削除</button></div>`:''}
  </div></div>`;
  $('main').querySelectorAll('.chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{
   const k=g.dataset.k;let v=b.dataset.v;if(k==='swingRating')v=+v;
-  F[k]=F[k]===v?null:v;syncChips();if(k==='lie')$('lieFull').textContent=lieL[F.lie]||''}));
+  F[k]=F[k]===v?null:v;syncChips();if(k==='lie')$('lieFull').textContent=lieL[F.lie]||'';if(k==='resultLocation')$('landFull').textContent=landL[F.resultLocation]||''}));
  $('iDist').oninput=e=>F.distanceToPin=e.target.value;
  $('slp').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.sl;let a=F.slopes;
   if(a.includes(v))a=a.filter(x=>x!==v);
@@ -343,7 +350,7 @@ function goHole(i){const r=R();hi=i;edit=null;F=blank(r,r.holes[i]);render();$('
 function record(){
  const r=R(),h=r.holes[hi];
  if(!F.club){toast('クラブを選んでください');return}
- const s={id:F.id||uuid(),lie:F.lie,slopes:(F.slopes||[]).slice(0,2),distanceToPin:String(F.distanceToPin??'').trim()===''?null:Math.max(0,Math.round(+F.distanceToPin)),club:F.club,shotType:F.shotType,plannedStart:F.plannedStart,plannedCurve:F.plannedCurve,impact:F.impact,resultStart:F.resultStart,resultCurve:F.resultCurve,resultDistance:F.resultDistance,swingRating:F.swingRating,createdAt:F.createdAt||now()};
+ const s={id:F.id||uuid(),lie:F.lie,slopes:(F.slopes||[]).slice(0,2),distanceToPin:String(F.distanceToPin??'').trim()===''?null:Math.max(0,Math.round(+F.distanceToPin)),club:F.club,shotType:F.shotType,plannedStart:F.plannedStart,plannedCurve:F.plannedCurve,impact:F.impact,resultStart:F.resultStart,resultCurve:F.resultCurve,resultDistance:F.resultDistance,resultLocation:F.resultLocation,swingRating:F.swingRating,createdAt:F.createdAt||now()};
  const wasEdit=edit!=null;
  if(wasEdit){h.shots[edit]=s;edit=null}else h.shots.push(s);
  touch(r);F=blank(r,h);render();$('main').scrollTop=0;toast(wasEdit?'更新しました':`${h.shots.length}打目を記録しました`);
@@ -418,8 +425,8 @@ const HH=['hole','half','par','strokes','putts','ob','penalties'];
 const hcols=(r,h)=>[h.number,halfName(r,h),h.par,h.strokes,h.putts,h.ob,h.penalties];
 const csv=rows=>'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 const fname=s=>s.replace(/[\\/:*?"<>|\s]+/g,'_');
-function exportShots(rs,name){const rows=[[...RH,...HH,'shot_no','distance_to_pin_yd','lie','slope1','slope2','club','shot_type','planned_start','planned_curve','impact','result_start','result_curve','result_distance','swing_rating','shot_id','created_at']];
- for(const r of rs)for(const h of r.holes)h.shots.forEach((s,i)=>rows.push([...rcols(r),...hcols(r,h),i+1,s.distanceToPin,s.lie,(s.slopes||[])[0],(s.slopes||[])[1],s.club,s.shotType,s.plannedStart,s.plannedCurve,s.impact,s.resultStart,s.resultCurve,s.resultDistance,s.swingRating,s.id,s.createdAt]));
+function exportShots(rs,name){const rows=[[...RH,...HH,'shot_no','distance_to_pin_yd','lie','slope1','slope2','club','shot_type','planned_start','planned_curve','impact','result_start','result_curve','result_distance','result_location','swing_rating','shot_id','created_at']];
+ for(const r of rs)for(const h of r.holes)h.shots.forEach((s,i)=>rows.push([...rcols(r),...hcols(r,h),i+1,s.distanceToPin,s.lie,(s.slopes||[])[0],(s.slopes||[])[1],s.club,s.shotType,s.plannedStart,s.plannedCurve,s.impact,s.resultStart,s.resultCurve,s.resultDistance,s.resultLocation,s.swingRating,s.id,s.createdAt]));
  out(csv(rows),fname(name)+'.csv','text/csv')}
 function exportHoles(rs,name){const rows=[[...RH,...HH,'shots_recorded']];
  for(const r of rs)for(const h of r.holes)rows.push([...rcols(r),...hcols(r,h),h.shots.length]);

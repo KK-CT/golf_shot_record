@@ -1,5 +1,5 @@
 // ショット記録 オフライン用。アプリを更新したら VERSION を変える。
-const VERSION='2026-12-23a';
+const VERSION='2026-12-24a';
 const CACHE='shot-log-'+VERSION;
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
